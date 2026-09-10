@@ -185,13 +185,13 @@ PROMPT;
             $priority = 'medium';
             $riskLevel = 'medium';
             $confidence = 0.95;
-        } elseif (str_contains($lower, 'pungli') || str_contains($lower, 'pungutan liar') || str_contains($lower, 'satpol') || str_contains($lower, 'pedagang') || str_contains($lower, 'tertib')) {
+        } elseif (str_contains($lower, 'pungli') || str_contains($lower, 'pungutan liar') || str_contains($lower, 'satpol') || str_contains($lower, 'pedagang') || str_contains($lower, 'tertib') || str_contains($lower, 'pengamen') || str_contains($lower, 'pengemis') || str_contains($lower, 'gepeng')) {
             $deptCode = 'SATPOL';
             $categoryName = 'Ketertiban Umum';
-            $subcategory = str_contains($lower, 'pungli') ? 'Pungutan liar area parkir' : 'Gangguan ketertiban umum';
+            $subcategory = (str_contains($lower, 'pengamen') || str_contains($lower, 'pengemis')) ? 'Gangguan ketertiban umum' : (str_contains($lower, 'pungli') ? 'Pungutan liar area parkir' : 'Gangguan ketertiban umum');
             $priority = 'high';
-            $riskLevel = 'high';
-            $confidence = 0.93;
+            $riskLevel = 'medium';
+            $confidence = 0.95;
         } elseif (str_contains($lower, 'puskesmas') || str_contains($lower, 'obat') || str_contains($lower, 'dokter') || str_contains($lower, 'kesehatan')) {
             $deptCode = 'DINKES';
             $categoryName = 'Kesehatan';

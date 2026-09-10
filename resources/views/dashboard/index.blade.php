@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'CivicAI - Operations Overview Kota Mojokerto')
+@section('title', 'CivicAI Admin Workspace - Operations Overview Kota Mojokerto')
 @section('breadcrumb', 'Ringkasan & Map')
 
 @section('content')
 <div class="page-heading">
     <div>
         <div class="eyebrow"><span class="live-dot"></span> LIVE OVERVIEW • KOTA MOJOKERTO</div>
-        <h1>Selamat Pagi, Admin CivicAI</h1>
+        <h1>Selamat Pagi, {{ Auth::user()?->name ?? 'Admin CivicAI' }}</h1>
         <p>Pantau dan kelola aduan warga secara cerdas dengan analisis Hermes AI & Safety Gate.</p>
     </div>
     <button class="date-picker">
@@ -51,67 +51,30 @@
     </div>
 </div>
 
-<!-- Operations Map Panel -->
+<!-- Operations Map Panel with Leaflet.js + OpenStreetMap -->
 <section class="panel incident-map-panel">
     <div class="panel-header map-heading">
         <div>
-            <div class="section-kicker"><i data-lucide="map-pin" style="width:14px;height:14px;"></i> OPERATIONS MAP</div>
+            <div class="section-kicker"><i data-lucide="map-pin" style="width:14px;height:14px;"></i> LIVE LEAFLET.JS & OPENSTREETMAP</div>
             <h2>Peta Kejadian Kota Mojokerto</h2>
-            <p>Pantau persebaran laporan warga dan progres penanganan secara real-time.</p>
+            <p>Pantau persebaran lokasi aduan warga dan progres penanganan secara real-time.</p>
         </div>
         <div class="map-tools">
-            <label class="map-select">
-                <i data-lucide="layers-3" style="width:14px;height:14px;"></i>
-                <select aria-label="Pilih kecamatan">
-                    <option>Semua kecamatan</option>
-                    <option>Magersari</option>
-                    <option>Prajurit Kulon</option>
-                    <option>Kranggan</option>
-                </select>
-                <i data-lucide="chevron-down" style="width:14px;height:14px;"></i>
-            </label>
             <span class="sync-status"><i data-lucide="refresh-cw" style="width:13px;height:13px;"></i> Live Sync</span>
         </div>
     </div>
 
     <div class="map-layout" x-data="{ 
         selectedIncident: {
-            title: '{{ $selectedReport?->description ? \Illuminate\Support\Str::limit($selectedReport->description, 45) : "Genangan air di Jalan Benteng Pancasila" }}',
-            area: '{{ $selectedReport?->location ?? "Meri • Magersari" }}',
+            title: '{{ $selectedReport?->description ? \Illuminate\Support\Str::limit($selectedReport->description, 45) : "Laporan Pengaduan" }}',
+            area: '{{ $selectedReport?->location ?? "Kota Mojokerto" }}',
             status: '{{ strtoupper($selectedReport?->status ?? "NEW") }}',
             category: '{{ $selectedReport?->category?->name ?? "Infrastruktur" }}',
             time: '{{ $selectedReport?->created_at?->diffForHumans() ?? "Baru saja" }}',
             response: '{{ $selectedReport?->ai_recommendation ?? "Tugaskan tim teknisi instansi" }}'
         }
     }">
-        <div class="map-canvas">
-            <div class="map-grid"></div>
-            <div class="river-line"></div>
-            <div class="district-label label-one">Magersari</div>
-            <div class="district-label label-two">Prajurit Kulon</div>
-            <div class="district-label label-three">Kranggan</div>
-            <div class="district-label label-four">Prajurit Wetan</div>
-
-            @foreach($reports as $index => $rep)
-                @php
-                    $x = [28, 55, 72, 43, 76][$index % 5] . '%';
-                    $y = [38, 26, 57, 69, 30][$index % 5] . '%';
-                    $tone = $rep->status === 'new' ? 'red' : ($rep->status === 'in_progress' ? 'orange' : 'green');
-                @endphp
-                <button class="map-marker {{ $tone }} {{ $selectedReport?->id === $rep->id ? 'selected' : '' }}" 
-                        style="left: {{ $x }}; top: {{ $y }};"
-                        @click="selectedIncident = {
-                            title: '{{ addslashes(\Illuminate\Support\Str::limit($rep->description, 45)) }}',
-                            area: '{{ addslashes($rep->location ?? "Kota Mojokerto") }}',
-                            status: '{{ strtoupper($rep->status) }}',
-                            category: '{{ addslashes($rep->category?->name ?? "Pengaduan") }}',
-                            time: '{{ $rep->created_at->diffForHumans() }}',
-                            response: '{{ addslashes($rep->ai_recommendation ?? "Dalam penanganan instansi") }}'
-                        }">
-                    <span><i data-lucide="map-pin" style="width:15px;height:15px;"></i></span>
-                </button>
-            @endforeach
-        </div>
+        <div id="admin-leaflet-map" style="height:320px;border-radius:9px;border:1px solid #dfe8f1;"></div>
 
         <div class="map-side">
             <div class="map-side-title">
@@ -338,7 +301,7 @@
             <div class="timeline-item">
                 <span class="timeline-icon blue"><i data-lucide="send" style="width:14px;height:14px;"></i></span>
                 <div>
-                    <b>Diteruskan ke {{ $selectedReport->department?->code }}</b>
+                    <b>Dikirim ke {{ $selectedReport->department?->code }}</b>
                     <small>Notifikasi Telegram dikirim ke {{ $selectedReport->department?->name }}</small>
                 </div>
             </div>
@@ -368,4 +331,44 @@
 </section>
 @endif
 
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Initialize Admin Leaflet.js Map
+        const adminMap = L.map('admin-leaflet-map').setView([-7.4725, 112.4342], 14);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap | CivicAI Core'
+        }).addTo(adminMap);
+
+        const reportsData = @json($reports->items());
+
+        reportsData.forEach(rep => {
+            const lat = rep.latitude || (-7.4680 + (Math.random() * 0.02 - 0.01));
+            const lng = rep.longitude || (112.4342 + (Math.random() * 0.02 - 0.01));
+
+            let color = '#2475c6';
+            if (rep.status === 'new') color = '#e35b5b';
+            if (rep.status === 'resolved') color = '#188555';
+            if (rep.is_emergency) color = '#8266ca';
+
+            L.circleMarker([lat, lng], {
+                radius: 8,
+                fillColor: color,
+                color: '#ffffff',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.9
+            }).addTo(adminMap).bindPopup(`
+                <div style="font-family:sans-serif;font-size:11px;">
+                    <b style="color:#175cd3;">${rep.ticket_number}</b><br>
+                    <span>${rep.description.substring(0, 45)}...</span><br>
+                    <small style="color:#64748b;">Dinas: <b>${rep.department ? rep.department.code : 'LAIN'}</b></small>
+                </div>
+            `);
+        });
+    });
+</script>
+@endpush
 @endsection

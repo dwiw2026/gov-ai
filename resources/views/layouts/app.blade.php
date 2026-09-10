@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'CivicAI - Intelligent Public Complaint Routing')</title>
+    <title>@yield('title', 'CivicAI Admin Workspace - Kota Mojokerto')</title>
     
     <!-- Google Fonts & Custom CSS -->
     <link rel="stylesheet" href="{{ asset('css/gov-ai.css') }}">
@@ -13,6 +13,11 @@
     
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Leaflet.js CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
     @stack('styles')
 </head>
 <body x-data="{ sidebarOpen: false, modalOpen: false }">
@@ -33,7 +38,7 @@
         </div>
 
         <nav>
-            <div class="nav-label">WORKSPACE</div>
+            <div class="nav-label">WORKSPACE ADMIN</div>
             <a href="{{ route('dashboard.index') }}" class="nav-item {{ request()->routeIs('dashboard.index') ? 'active' : '' }}">
                 <i data-lucide="layout-dashboard" style="width:18px;height:18px;"></i>
                 <span>Ringkasan & Map</span>
@@ -48,12 +53,30 @@
                 <span>Perlu Tindakan</span>
                 <em class="nav-danger">{{ \App\Models\Report::whereIn('status', ['new', 'verified'])->count() }}</em>
             </a>
+
+            <div class="nav-label second">KONFIGURASI & AKSES</div>
+            <a href="{{ route('users.index') }}" class="nav-item {{ request()->routeIs('users.index') ? 'active' : '' }}">
+                <i data-lucide="users" style="width:18px;height:18px;"></i>
+                <span>Manajemen Pengguna</span>
+            </a>
+            <a href="{{ route('departments.index') }}" class="nav-item {{ request()->routeIs('departments.index') ? 'active' : '' }}">
+                <i data-lucide="building-2" style="width:18px;height:18px;"></i>
+                <span>Menu Dinas & Petugas</span>
+            </a>
+            <a href="{{ route('categories.index') }}" class="nav-item {{ request()->routeIs('categories.index') ? 'active' : '' }}">
+                <i data-lucide="list" style="width:18px;height:18px;"></i>
+                <span>Kategori Aduan</span>
+            </a>
             
-            <div class="nav-label second">SISTEM & AUDIT</div>
+            <div class="nav-label second">SISTEM & TRANSPARANSI</div>
             <a href="{{ route('ai-audit.index') }}" class="nav-item {{ request()->routeIs('ai-audit.index') ? 'active' : '' }}">
                 <i data-lucide="bot" style="width:18px;height:18px;"></i>
                 <span>AI Audit Trail</span>
                 <span class="live-dot"></span>
+            </a>
+            <a href="{{ route('front.index') }}" target="_blank" class="nav-item">
+                <i data-lucide="globe" style="width:18px;height:18px;"></i>
+                <span>Portal Publik Warga ↗</span>
             </a>
         </nav>
 
@@ -64,8 +87,16 @@
             </div>
             <div class="profile">
                 <div class="top-avatar">RP</div>
-                <div><b>Raka Pratama</b><small>Super Admin</small></div>
-                <i data-lucide="more-horizontal" style="width:18px;height:18px;"></i>
+                <div>
+                    <b>{{ Auth::user()?->name ?? 'Admin Pemkot' }}</b>
+                    <small>{{ Auth::user()?->email ?? 'admin@mojokertokota.go.id' }}</small>
+                </div>
+                <form action="{{ route('logout') }}" method="POST" style="margin-left:auto;">
+                    @csrf
+                    <button type="submit" style="background:none;border:0;color:#c6d2e4;cursor:pointer;" title="Logout">
+                        <i data-lucide="log-out" style="width:16px;height:16px;"></i>
+                    </button>
+                </form>
             </div>
         </div>
     </aside>
@@ -95,6 +126,14 @@
                 <div class="toast" x-data="{ show: true }" x-show="show" style="margin-bottom: 20px; position: static;">
                     <i data-lucide="check-circle-2" style="width:17px;height:17px;"></i>
                     <span>{{ session('success') }}</span>
+                    <button @click="show = false"><i data-lucide="x" style="width:15px;height:15px;"></i></button>
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="toast" x-data="{ show: true }" x-show="show" style="margin-bottom: 20px; position: static; background:#8a1c1c;">
+                    <i data-lucide="alert-triangle" style="width:17px;height:17px;"></i>
+                    <span>{{ $errors->first() }}</span>
                     <button @click="show = false"><i data-lucide="x" style="width:15px;height:15px;"></i></button>
                 </div>
             @endif
