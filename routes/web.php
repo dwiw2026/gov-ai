@@ -13,6 +13,10 @@ Route::get('/', [FrontPageController::class, 'index'])->name('front.index');
 Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
 Route::get('/c/{ticket}', [ReportController::class, 'track'])->name('reports.track');
 
+// 1b. Mobile Web Form Penyelesaian Petugas Lapangan
+Route::get('/p/{ticket}', [\App\Http\Controllers\OfficerResolutionController::class, 'showForm'])->name('reports.officer-resolution');
+Route::post('/p/{ticket}', [\App\Http\Controllers\OfficerResolutionController::class, 'submitResolution'])->name('reports.submit-resolution');
+
 // 2. Autentikasi User / Petugas Admin
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');

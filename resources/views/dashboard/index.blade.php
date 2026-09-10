@@ -310,6 +310,10 @@
 
     <!-- Update Status Action Buttons -->
     <div class="detail-actions">
+        <a href="{{ route('reports.officer-resolution', $selectedReport->ticket_number) }}" target="_blank" class="outline-button" style="background:#e0f2fe;color:#0369a1;border-color:#bae6fd;">
+            <i data-lucide="edit-3" style="width:14px;height:14px;"></i> [ FORM PENYELESAIAN PETUGAS ]
+        </a>
+
         <form action="{{ route('reports.update-status', $selectedReport->id) }}" method="POST" style="display:inline-flex;gap:8px;">
             @csrf
             @method('PATCH')
@@ -328,6 +332,26 @@
             </button>
         </form>
     </div>
+
+    @if($selectedReport->resolution_note || $selectedReport->resolution_image)
+        <div style="margin-top:20px;padding:16px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;">
+            <div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+                <i data-lucide="check-circle-2" style="width:16px;height:16px;color:#16a34a;"></i>
+                HASIL & BUKTI PENANGANAN PETUGAS LAPANGAN
+            </div>
+            @if($selectedReport->resolution_image)
+                <div style="border-radius:8px;overflow:hidden;margin-bottom:10px;border:1px solid #86efac;max-height:220px;">
+                    <img src="{{ asset($selectedReport->resolution_image) }}" alt="Bukti Selesai" style="width:100%;height:200px;object-fit:cover;">
+                </div>
+            @endif
+            @if($selectedReport->resolution_note)
+                <div style="font-size:12px;color:#15803d;line-height:1.5;background:white;padding:10px;border-radius:6px;border:1px solid #dcfce7;">
+                    <strong>Catatan Penanganan:</strong><br>
+                    {{ $selectedReport->resolution_note }}
+                </div>
+            @endif
+        </div>
+    @endif
 </section>
 @endif
 

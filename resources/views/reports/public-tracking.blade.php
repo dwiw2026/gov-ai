@@ -90,6 +90,26 @@
             <div class="public-step-dot"></div>
             <h4>5. Penanganan Selesai</h4>
             <p>{{ $report->resolved_at ? $report->resolved_at->format('d M Y, H:i') . ' WIB' : 'Menunggu konfirmasi penyelesaian dari instansi.' }}</p>
+
+            @if(in_array($report->status, ['resolved', 'closed']) && ($report->resolution_note || $report->resolution_image))
+                <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:16px;margin-top:14px;">
+                    <div style="font-size:12px;font-weight:800;color:#065f46;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+                        <i data-lucide="check-circle-2" style="width:16px;height:16px;color:#059669;"></i>
+                        HASIL & BUKTI PENANGANAN PETUGAS
+                    </div>
+                    @if($report->resolution_image)
+                        <div style="border-radius:8px;overflow:hidden;margin-bottom:10px;border:1px solid #6ee7b7;">
+                            <img src="{{ asset($report->resolution_image) }}" alt="Bukti Selesai" style="width:100%;max-height:240px;object-fit:cover;">
+                        </div>
+                    @endif
+                    @if($report->resolution_note)
+                        <div style="font-size:12px;color:#047857;line-height:1.6;background:white;padding:10px;border-radius:6px;border:1px solid #d1fae5;">
+                            <strong>Catatan Lapangan:</strong><br>
+                            {{ $report->resolution_note }}
+                        </div>
+                    @endif
+                </div>
+            @endif
         </div>
     </div>
 

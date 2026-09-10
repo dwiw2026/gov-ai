@@ -32,6 +32,8 @@ class Report extends Model
         'privacy_level',
         'resolved_at',
         'closed_at',
+        'resolution_note',
+        'resolution_image',
     ];
 
     protected $casts = [
